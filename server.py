@@ -30,7 +30,7 @@ async def handle_client(websocket):
         pass
 
     finally: 
-        clients.remove(wbsock)
+        clients.remove(websocket)
         lmsg = f"{name} has left the chat"
         print(lmsg)
         await broadcast(lmsg)
