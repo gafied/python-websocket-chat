@@ -1,37 +1,35 @@
-import socket
-import threading
+import asyncio
+import websockets as wbsock
 
-name = input("choose a name: ")
+name = input("Choose a username: ")
 
-host = '127.0.0.1'
-port = 55555
+server_url = "ws://localhost:8080"
 
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect((host, port))
+async def receive_msg(websocket):
+    try:
+        async for message in websocket:
+            print(f"\n{message}")
+    except wbsock.exceptions.ConnectionClosed:
+        print("❌ Disconnected from server.")
 
-def get_messages():
+async def send_msg(websocket):
 
+    await websocket.send(name)
+    print("✅ Connected! Type a message and hit Enter.")
+
+    loop = asyncio.get_running_loop()
     while True:
-        try:
-            message = client.recv(1024).decode('utf-8')
+        msg = await loop.run_in_executor(None, input)
 
-            if message == 'Name':
-                client.send(name.encode('utf-8'))
-            else:
-                print(message)
-        except:
-            print("error")
-            client.close()
-            break
+        if msg.strip():
+            await websocket.send(msg)
 
-def write_message():
-    while True:
-        text = input("")
-        if text.strip():
-            message = f"{name}: {text}"
-            client.send(message.encode('utf-8'))
+async def main():
+    try:
+        async with wbsock.connect(server_url) as websocket:
+            await asyncio.gather(receive_msg(websocket), send_msg(websocket))
+    except Exception as e:
+        print(f"error: {e}")
 
-reciv_thread = threading.Thread(target=get_messages)
-reciv_thread.start()
-
-write_message()
+if __name__ == "__main__":
+    asyncio.run(main())
