@@ -36,7 +36,7 @@ async def handle_client(websocket):
         await broadcast(lmsg)
 
 async def main():
-    port = int(os.environ.get("PORT, 8080"))
+    port = int(os.environ.get("PORT", 8080))
 
     async with wbsock.serve(handle_client, "0.0.0.0", port):
         print(f"Server running on port {port}")
