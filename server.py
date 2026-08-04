@@ -1,66 +1,46 @@
-import socket
-import threading
+import asyncio
+import os
+import websockets as wbsock
 
-host = '127.0.0.1'
-port = 55555
+clients = set()
 
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server.bind((host, port))
-server.listen()
+async def broadcast(msg, sender_ws=None):
+    if clients:
+        await asyncio.gather(*[client.send(msg)
+                               for client in clients 
+                               if client != sender_ws], 
+                               return_exceptions=True)
 
-clients = []
-names = []
+async def handle_client(websocket):
+    clients.add(websocket)
+    name = "New Guy"
 
-def broadcast(message, _send_client_=None):
-    for client in clients:
-        try:
-            client.send(message)
-        except:
-            pass
+    try:
+        name = await websocket.recv()
+        join_msg = f"{name} has joined the chat"
+        print(join_msg)
+        await broadcast(join_msg, sender_ws=websocket)
 
-def handle_client(client):
-    while True:
-        try:
+        async for msg in websocket:
+            fmsg = f"{name}: {msg}"
+            print(fmsg)
+            await broadcast(fmsg,sender_ws=websocket)
 
-            message = client.recv(1024)
-            if message:
-                broadcast(message)
-            else:
-                remove_client(client)
-                break
-        except:
-            remove_client(client)
-            break
+    except wbsock.exceptions.ConnectionClosed:
+        pass
 
-def remove_client(client):
-    if client in clients:
-        index = clients.index(client)
-        name = names[index]
+    finally: 
+        clients.remove(wbsock)
+        lmsg = f"{name} has left the chat"
+        print(lmsg)
+        await broadcast(lmsg)
 
-        clients.remove[client]
-        names.remove[name]
+async def main():
+    port = int(os.environ.get("PORT, 8080"))
 
-        broadcast(f'{name} has left the chat'.encode('utf-8'))
-        print(f'{name} disconnected')
-
-def recieve():
-    print(f'Server running on {host}:{port}...')
-
-    while True:
-        client , adress = server.accept()
-        print(f"Connected with {str(adress)}")
-
-        client.send('Name'.encode('utf-8'))
-        name = client.recv(1024).decode('utf-8')
-
-        names.append(name)
-        clients.append(client)
-        print(f"Name of client {name}")
-        broadcast(f"{name} has joined the chat".encode('utf-8'))
-        client.send("Connected!".encode('utf-8'))
-
-        thread = threading.Thread(target=handle_client, args=(client,))
-        thread.start()
+    async with wbsock.serve(handle_client, "0.0.0.0", port):
+        print(f"Server running on port {port}")
+        await asyncio.Future()
 
 if __name__ == "__main__":
-    recieve()
+    asyncio.run(main())
