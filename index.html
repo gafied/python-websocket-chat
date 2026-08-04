@@ -28,7 +28,7 @@
 
             // Local testing: "ws://localhost:8080"
             // Render URL: "wss://YOUR-APP.onrender.com"
-            ws = new WebSocket("ws://localhost:8080");
+            ws = new WebSocket("wss://python-websocket-chat-hczt.onrender.com");
 
             ws.onopen = () => {
                 ws.send(name); // Send nickname as first message

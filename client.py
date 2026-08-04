@@ -3,7 +3,7 @@ import websockets as wbsock
 
 name = input("Choose a username: ")
 
-server_url = "ws://localhost:8080"
+server_url = "wss://python-websocket-chat-hczt.onrender.com"
 
 async def receive_msg(websocket):
     try:
